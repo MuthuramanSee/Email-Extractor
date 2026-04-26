@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Email & Name Extractor Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131f;
+      --border: #1e1e30;
+      --accent: #00e5ff;
+      --accent2: #7c3aed;
+      --text: #e8e8f0;
+      --muted: #5a5a7a;
+      --success: #00ff9d;
+      --card: #0f0f1a;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      width: 400px;
+      min-height: 520px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+      background-size: 24px 24px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      padding: 20px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: 0 0 20px rgba(0,229,255,0.3);
+    }
+
+    .header-text h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, var(--accent), #fff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-text p {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      margin-top: 2px;
+    }
+
+    /* Toggle */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .badge {
+      background: linear-gradient(135deg, var(--accent2), #a855f7);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .toggle {
+      position: relative;
+      width: 42px;
+      height: 22px;
+    }
+
+    .toggle input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 22px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      background: var(--muted);
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+
+    input:checked + .slider {
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+    }
+
+    input:checked + .slider::before {
+      transform: translateX(20px);
+      background: #fff;
+    }
+
+    /* Extract Button */
+    .extract-btn {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--accent), #0098aa);
+      border: none;
+      border-radius: 10px;
+      color: #000;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .extract-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+      opacity: 0;
+      transition: 0.2s;
+    }
+
+    .extract-btn:hover::before { opacity: 1; }
+    .extract-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,229,255,0.35); }
+    .extract-btn:active { transform: translateY(0); }
+    .extract-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      flex: 1;
+      text-align: center;
+    }
+
+    .stat-chip .num {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      line-height: 1;
+    }
+
+    .stat-chip .lbl {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* Results */
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .results-header span {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .action-btns { display: flex; gap: 6px; }
+
+    .action-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: 'Space Mono', monospace;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .action-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Table */
+    .table-wrap {
+      max-height: 260px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: hidden;
+    }
+
+    .table-wrap::-webkit-scrollbar { width: 4px; }
+    .table-wrap::-webkit-scrollbar-track { background: var(--surface); }
+    .table-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+
+    thead {
+      position: sticky; top: 0; z-index: 2;
+      background: var(--surface);
+    }
+
+    thead th {
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-weight: 400;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(30,30,48,0.8);
+      transition: background 0.15s;
+      animation: slideIn 0.25s ease backwards;
+      cursor: pointer;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(0,229,255,0.05); }
+
+    tbody td { padding: 9px 12px; vertical-align: middle; }
+
+    td.td-name { color: var(--text); font-weight: 600; max-width: 160px; }
+
+    td.td-name .name-text {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    td.td-name .name-text.derived {
+      color: var(--muted);
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    td.td-email {
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      max-width: 200px;
+    }
+
+    td.td-email .email-text {
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    td.td-copy { width: 28px; text-align: center; color: var(--muted); font-size: 13px; }
+    tbody tr:hover td.td-copy { color: var(--accent); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Meta section */
+    .meta-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+
+    .meta-row:last-child { margin-bottom: 0; }
+
+    .meta-label {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      white-space: nowrap;
+      min-width: 46px;
+    }
+
+    .meta-value {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .meta-value.journal {
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+    }
+
+    .meta-value.doi {
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      font-weight: 400;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+    .empty-state p { font-size: 13px; line-height: 1.5; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: var(--success);
+      color: #000;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: 'Space Mono', monospace;
+      padding: 8px 16px;
+      border-radius: 8px;
+      transition: 0.3s;
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Loading */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 30px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">📧</div>
+      <div class="header-text">
+        <h1>Email & Name Extractor</h1>
+        <p>// extract · analyze · export</p>
+      </div>
+    </div>
+
+    <!-- Toggle for Name Extraction -->
+    <div class="toggle-row">
+      <div class="toggle-label">
+        <span>👤</span>
+        <span>Extract Names Too</span>
+        <span class="badge">PRO</span>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="nameToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <!-- Meta Section -->
+    <div id="metaSection" class="meta-section hidden">
+      <div class="meta-row">
+        <span class="meta-label">Title</span>
+        <span class="meta-value" id="metaTitle"></span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Journal</span>
+        <span class="meta-value journal" id="metaJournal"></span>
+      </div>
+      <div class="meta-row" id="metaDoiRow">
+        <span class="meta-label">DOI</span>
+        <span class="meta-value doi" id="metaDoi"></span>
+      </div>
+    </div>
+
+    <!-- Extract Button -->
+    <button class="extract-btn" id="extractBtn">
+      ⚡ EXTRACT FROM THIS PAGE
+    </button>
+
+    <!-- Stats -->
+    <div class="stats-bar hidden" id="statsBar">
+      <div class="stat-chip">
+        <div class="num" id="emailCount">0</div>
+        <div class="lbl">Emails</div>
+      </div>
+      <div class="stat-chip">
+        <div class="num" id="nameCount">0</div>
+        <div class="lbl">Names Found</div>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultsSection" class="hidden">
+      <div class="results-header">
+        <span>Results</span>
+        <div class="action-btns">
+          <button class="action-btn" id="copyAllBtn">📋 Copy All</button>
+          <button class="action-btn" id="downloadBtn">⬇ CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="resultsList"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading hidden" id="loading">
+      <div class="spinner"></div>
+      <span>Scanning page...</span>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state hidden" id="emptyState">
+      <div class="icon">🔍</div>
+      <p>No emails found on this page.<br/>Try another page!</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
